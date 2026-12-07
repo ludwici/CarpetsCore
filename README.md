@@ -1,3 +1,16 @@
+# Carpets Core
+
+[Download on CurseForge](https://www.curseforge.com/minecraft/mc-mods/carpets-core)
+
+A library for creating multi-face carpets and other flat multipart blocks.
+
+- Base class for multipart blocks that can be placed on floors, walls, and ceilings.
+- Logic for replacing a block with its multipart equivalent.
+- Data generation helpers for models, block states, and loot tables.
+- NeoForge and Fabric support.
+
+## Links and badges
+
 # [Usage](https://github.com/ludwici/CarpetsCore/wiki)
 
 [![curseforge](https://cf.way2muchnoise.eu/full_1140721_downloads.svg)](https://www.curseforge.com/minecraft/mc-mods/carpets-core)
