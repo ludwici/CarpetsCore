@@ -1,0 +1,63 @@
+name: Publish CarpetsCore 26.4
+
+on:
+  push:
+    branches: ['1.21.3']
+    paths:
+      - '.github/workflows/publish-26.4.yml'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Validate without uploading (dry run)'
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: carpetscore-26.4-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-carpetscore-26.4]'))
+    name: ${{ matrix.loader }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        loader: [fabric, neoforge]
+    steps:
+      - name: Checkout Minecraft 26.4 sources
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && 'ea9cdac53afac1053ec4b7018b203185894f31fd' || '26.4' }}
+      - name: Setup Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and validate publishing configuration
+        working-directory: ${{ matrix.loader }}
+        env:
+          CURSEFORGE_TOKEN: dry-run-only
+          MODRINTH_TOKEN: dry-run-only
+        run: bash ./gradlew build publishMods -PpublishDryRun=true --no-daemon --stacktrace
+      - name: Check publishing tokens
+        if: ${{ !inputs.dry_run }}
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          test -n "$CURSEFORGE_TOKEN" || { echo "CURSEFORGE_TOKEN is not configured"; exit 1; }
+          test -n "$MODRINTH_TOKEN" || { echo "MODRINTH_TOKEN is not configured"; exit 1; }
+      - name: Publish to CurseForge and Modrinth
+        if: ${{ !inputs.dry_run }}
+        working-directory: ${{ matrix.loader }}
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: bash ./gradlew publishMods -PpublishDryRun=false --no-daemon --stacktrace
